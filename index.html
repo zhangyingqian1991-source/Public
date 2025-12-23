@@ -1,0 +1,424 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>金贵的关系 | 女性情感段位测评</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@700&display=swap');
+        
+        :root { --gold: #d4af37; --black: #050505; }
+
+        body { 
+            background-color: var(--black); 
+            color: var(--gold); 
+            font-family: 'Noto Serif SC', serif; 
+            overflow-x: hidden;
+            background: radial-gradient(circle at center, #1a1a1a 0%, #050505 100%);
+        }
+
+        /* 动态黑色鎏金文字 */
+        .gold-shimmer-text {
+            background: linear-gradient(
+                to right, 
+                #8a642a 0%, #d4af37 20%, #f9e29a 40%, #fcf6ba 50%, #f9e29a 60%, #d4af37 80%, #8a642a 100%
+            );
+            background-size: 200% auto;
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            animation: shimmer 4s linear infinite;
+            display: inline-block;
+            text-shadow: 0px 5px 15px rgba(212, 175, 55, 0.1);
+        }
+
+        @keyframes shimmer {
+            0% { background-position: -200% center; }
+            100% { background-position: 200% center; }
+        }
+
+        .card-border { 
+            border: 1px solid rgba(212, 175, 55, 0.2); 
+            background: rgba(15, 15, 15, 0.85); 
+            backdrop-filter: blur(15px);
+            box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+        }
+
+        .btn-gold { 
+            background: linear-gradient(135deg, #d4af37 0%, #f9e29a 100%); 
+            color: #1a1a1a; 
+            transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275); 
+        }
+
+        .btn-gold:hover { 
+            transform: translateY(-3px) scale(1.02);
+            box-shadow: 0 10px 25px rgba(212, 175, 55, 0.4); 
+        }
+
+        .option-btn { 
+            width: 100%; text-align: left; padding: 1.2rem; border-radius: 1rem; 
+            border: 1px solid rgba(255,255,255,0.05); background: rgba(255,255,255,0.03); 
+            transition: all 0.3s; color: #aaa; 
+        }
+
+        .option-btn:hover { 
+            border-color: var(--gold); background: rgba(212, 175, 55, 0.08); color: #fff; padding-left: 1.5rem;
+        }
+
+        /* 音效控制按钮 */
+        #music-control {
+            position: fixed; top: 20px; right: 20px; z-index: 100;
+            width: 40px; height: 40px; border-radius: 50%;
+            border: 1px solid var(--gold); display: flex; align-items: center; justify-content: center;
+            cursor: pointer; background: rgba(0,0,0,0.5);
+        }
+        .music-anim { animation: rotate 3s linear infinite; }
+        @keyframes rotate { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+    </style>
+</head>
+<body class="min-h-screen flex items-center justify-center p-4">
+
+    <audio id="bgm" loop src="https://assets.mixkit.co/music/preview/mixkit-gliding-around-the-room-604.mp3"></audio>
+    <audio id="click-sound" src="https://assets.mixkit.co/sfx/preview/mixkit-modern-click-box-check-1120.mp3"></audio>
+
+    <div id="music-control" onclick="toggleMusic()">
+        <span id="music-icon" style="font-size: 12px;">OFF</span>
+    </div>
+
+    <div id="home-screen" class="max-w-2xl text-center space-y-10">
+        <h1 class="text-6xl md:text-7xl font-bold gold-shimmer-text">金贵的关系</h1>
+        <p class="text-gray-400 italic tracking-[0.3em] text-lg opacity-80">
+            “在这个充满交换的世界里，看清局势，才能掌控命运。”
+        </p>
+        <div class="pt-4">
+            <button onclick="startQuizWithMusic()" class="btn-gold px-20 py-5 rounded-full font-bold text-xl tracking-widest">
+                开启 30 题深度测评
+            </button>
+        </div>
+    </div>
+
+    <div id="quiz-screen" class="hidden w-full max-w-2xl">
+        <div class="mb-6 flex justify-between items-end">
+            <span id="category-tag" class="text-xs border border-gold/30 px-4 py-1.5 rounded-full text-gold/80 uppercase tracking-widest">核心板块</span>
+            <span id="progress-text" class="text-gray-500 font-mono text-sm">1 / 30</span>
+        </div>
+        <div class="card-border p-10 md:p-14 rounded-[2.5rem]">
+            <h2 id="question-text" class="text-2xl font-bold text-white mb-12 leading-relaxed">加载中...</h2>
+            <div id="options-list" class="space-y-4"></div>
+        </div>
+    </div>
+
+    <div id="result-screen" class="hidden w-full max-w-5xl">
+        <div class="grid lg:grid-cols-2 gap-10">
+            <div class="space-y-6">
+                <div class="card-border p-10 rounded-[2.5rem]">
+                    <h3 class="text-gray-500 text-xs tracking-[0.2em] mb-4">测评画像结果 · PROFILE</h3>
+                    <h2 id="result-title" class="text-4xl font-bold gold-shimmer-text mb-8"></h2>
+                    <p id="result-desc" class="text-gray-300 leading-relaxed mb-8 text-lg"></p>
+                    <div class="border-t border-gold/10 pt-8">
+                        <h4 class="text-gold font-bold mb-3 flex items-center">
+                            <span class="mr-2">◆</span> 曲曲の金贵建议：
+                        </h4>
+                        <p id="result-advice" class="text-base text-gray-400 italic leading-relaxed"></p>
+                    </div>
+                </div>
+                <button onclick="location.reload()" class="w-full py-4 border border-gold/20 rounded-2xl text-gold/60 hover:text-gold hover:bg-gold/5 transition-all">重新测评</button>
+            </div>
+            <div class="card-border p-10 rounded-[2.5rem] flex flex-col items-center justify-center">
+                <div class="w-full max-w-md">
+                    <canvas id="radarChart"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 音效控制逻辑
+        const bgm = document.getElementById('bgm');
+        const clickSound = document.getElementById('click-sound');
+        const musicIcon = document.getElementById('music-icon');
+        const musicCtrl = document.getElementById('music-control');
+
+        function toggleMusic() {
+            if (bgm.paused) {
+                bgm.play();
+                musicIcon.innerText = "ON";
+                musicCtrl.classList.add('music-anim');
+            } else {
+                bgm.pause();
+                musicIcon.innerText = "OFF";
+                musicCtrl.classList.remove('music-anim');
+            }
+        }
+
+        function playClick() {
+            clickSound.currentTime = 0;
+            clickSound.play();
+        }
+
+        function startQuizWithMusic() {
+            playClick();
+            // 尝试开启BGM（如果用户还没手动开启）
+            bgm.play().then(() => {
+                musicIcon.innerText = "ON";
+                musicCtrl.classList.add('music-anim');
+            }).catch(() => {}); 
+            startQuiz();
+        }
+
+        // --- 原始数据逻辑 ---
+        const questions = [
+            // 第一板块：认知与心态
+            { q: "关于“搞钱”和“搞爱”，你当下的真实想法是？", cat: "认知与心态", options: [
+                { t: "A. 通过搞定有钱人来实现搞钱和搞爱", type: "A", s: {m:10, g:5} },
+                { t: "B. 自己做女强人，男人只是锦上添花", type: "C", s: {c:10} },
+                { t: "C. 找个男人养我，但他必须只爱我一个人", type: "D", s: {c:-5, e:5} },
+                { t: "D. 先利用资源做跳板，能不能在一起不重要", type: "A", s: {m:10, c:10} }
+            ]},
+            { q: "优质男对你有意但还没表白时，你会？", cat: "认知与心态", options: [
+                { t: "B. 保持神秘，朋友圈展示高价值，引导他来追我", type: "A", s: {g:10, e:5} },
+                { t: "C. 直接问喜不喜欢我，不喜欢不浪费时间", type: "C", s: {c:5, g:-2} },
+                { t: "D. 哪怕不喜欢也先吊着，发展成“鱼塘”人脉", type: "A", s: {m:5, g:8} },
+                { t: "A. 主动出击，每天早安晚安", type: "D", s: {g:-5, e:-5} }
+            ]},
+            { q: "你认为“情绪价值”的本质是什么？", cat: "认知与心态", options: [
+                { t: "C. 80%赞美 + 20%推拉，目的是换取真金白银", type: "A", s: {e:10, m:10, g:8} },
+                { t: "A. 就是当个舔狗，一直夸男人让他开心", type: "D", s: {e:5, c:-5} },
+                { t: "B. 我也要作闹，让他哄我证明他爱我", type: "D", s: {e:-10, c:-5} },
+                { t: "D. 我不需要提供，男人应该给我提供", type: "C", s: {c:5, e:-2} }
+            ]},
+            { q: "你如何看待“向上社交”或“高攀”？", cat: "认知与心态", options: [
+                { t: "C. 脸皮要厚，混个脸熟，那是信息差的来源", type: "A", s: {m:10, i:10, g:5} },
+                { t: "B. 我要努力提升自己，等我优秀了自然吸引大佬", type: "C", s: {c:8} },
+                { t: "A. 圈子不同不必强融，那样太卑微了", type: "D", s: {m:-5, i:-5} },
+                { t: "D. 只跟同频的人玩比较舒服", type: "D", s: {m:-2} }
+            ]},
+            { q: "大佬（伯乐型）愿给你资源但无名分，你会？", cat: "认知与心态", options: [
+                { t: "C. 接受资源孵化事业，不投真感情，随时准备撤退", type: "A", s: {m:15, c:10, i:10} },
+                { t: "A. 坚决拒绝，我是有道德底线的", type: "C", s: {c:10, m:-10} },
+                { t: "B. 只要给钱给资源，哪怕当金丝雀也行", type: "B", s: {m:8, c:-10} },
+                { t: "D. 试图用爱感化他，逼他离婚娶我", type: "D", s: {c:-10, g:-5} }
+            ]},
+            { q: "初次约会，你想让对方送你一个贵重礼物，你会？", cat: "实战技巧", options: [
+                { t: "B. 潜植入：闺蜜的包好看，可惜我手头紧", type: "A", s: {g:10, m:8, e:5} },
+                { t: "A. 直接发链接：亲爱的我要这个", type: "C", s: {m:5, g:-5} },
+                { t: "C. 盯着看很久然后叹气走开，看他懂不懂事", type: "D", s: {g:-5, e:-5} },
+                { t: "D. 什么都不说，等着他自己悟", type: "D", s: {m:-10, g:-10} }
+            ]},
+            { q: "男朋友正忙工作没回消息，你会？", cat: "实战技巧", options: [
+                { t: "C. 既然他不回，我就去发美照朋友圈或跟闺蜜嗨", type: "A", s: {g:12, c:5} },
+                { t: "B. 发小作文控诉他对我的忽视", type: "D", s: {e:-10} },
+                { t: "A. 夺命连环Call，问他是不是不爱我了", type: "D", s: {e:-15, g:-5} },
+                { t: "D. 乖乖等着，直到他回消息", type: "B", s: {e:5, c:-5} }
+            ]},
+            { q: "面对“皇帝型”男人（钱多控制欲强），你的策略是？", cat: "实战技巧", options: [
+                { t: "B. 表面顺从满足其英雄主义，背地里存私房钱", type: "A", s: {e:10, m:10, g:10} },
+                { t: "A. 跟他对着干，我要独立和自由", type: "C", s: {c:5, m:-10} },
+                { t: "C. 试图讲道理，要求男女平等", type: "C", s: {c:5, g:-5} },
+                { t: "D. 既然他给钱，我就彻底躺平当废人", type: "B", s: {c:-10, m:5} }
+            ]},
+            { q: "面对“生意型”男人（精明算计），你的策略是？", cat: "实战技巧", options: [
+                { t: "B. 展现利用价值，能帮他搞定资源", type: "A", s: {m:10, g:10} },
+                { t: "A. 谈感情，哭诉我不图钱只图你的人", type: "D", s: {g:-10, m:-5} },
+                { t: "C. 骂他抠门，逼他付钱", type: "C", s: {g:-5} },
+                { t: "D. 既然不给钱，我也不给他好脸色", type: "D", s: {e:-5} }
+            ]},
+            { q: "对方惹你生气了（非原则问题），想让他长记性？", cat: "实战技巧", options: [
+                { t: "C. “化小不化大”，稍微作一下要个礼物赔罪", type: "A", s: {g:10, m:5, e:5} },
+                { t: "A. 大吵一架，翻旧账", type: "D", s: {e:-10} },
+                { t: "B. 冷战，十天半个月不理他", type: "D", s: {e:-5, g:-5} },
+                { t: "D. 忍气吞声，怕他生气离开我", type: "D", s: {c:-10} }
+            ]},
+            { q: "关于在朋友圈展示自己，你的做法倾向于？", cat: "实战技巧", options: [
+                { t: "B. 精修美照，展示高光时刻或搞事业", type: "A", s: {g:10, i:5, m:5} },
+                { t: "A. 很少发，发也是真实的乱糟糟生活", type: "D", s: {g:-5, i:-5} },
+                { t: "C. 经常发emo语录求同情", type: "D", s: {g:-10, c:-10} },
+                { t: "D. 只发广告或工作，像微商", type: "C", s: {c:5} }
+            ]},
+            { q: "优质男夸你“很懂事”，你的内心OS是？", cat: "实战技巧", options: [
+                { t: "B. 他在PUA我，想白嫖我的情绪价值", type: "A", s: {i:15, g:8} },
+                { t: "A. 还是你懂我，我确实很乖", type: "D", s: {i:-10, c:-5} },
+                { t: "C. 他一定是爱上我了", type: "D", s: {i:-10, g:-5} },
+                { t: "D. 我要更懂事，让他离不开我", type: "B", s: {c:-10, e:5} }
+            ]},
+            { q: "发现男朋友还在跟前任联系（无实质出轨）？", cat: "实战技巧", options: [
+                { t: "D. “假演示真暴露”，我也接触异性降低关注", type: "A", s: {g:12, c:5, i:8} },
+                { t: "A. 大闹一场，逼他删好友", type: "D", s: {e:-10} },
+                { t: "B. 装不知道，继续对他好让他愧疚", type: "B", s: {e:8, g:5} },
+                { t: "C. 阴阳怪气地讽刺他", type: "D", s: {e:-5} }
+            ]},
+            { q: "在饭局上想结识大佬，你会？", cat: "实战技巧", options: [
+                { t: "C. 寻找求同存异点，关注他身边的随从", type: "A", s: {g:15, i:10} },
+                { t: "A. 不停敬酒说奉承话，表现卑微", type: "D", s: {g:-10} },
+                { t: "B. 保持高冷，等他来注意我", type: "C", s: {g:2, c:5} },
+                { t: "D. 默默吃饭不敢说话", type: "D", s: {c:-10} }
+            ]},
+            { q: "男朋友提出AA或借钱不还（鸡肋男）？", cat: "实战技巧", options: [
+                { t: "C. 果断止损，这种男人没价值", type: "A", s: {i:15, c:10, m:5} },
+                { t: "A. 心里不爽但为了感情忍了", type: "D", s: {c:-15, m:-10} },
+                { t: "B. 借给他，相信 he 以后对我好", type: "D", s: {i:-15, m:-15} },
+                { t: "D. 试图教育他改邪归正", type: "C", s: {c:5, g:-5} }
+            ]},
+            { q: "发现有钱老公出轨（有实锤），第一反应是？", cat: "危机处理", options: [
+                { t: "C. 冷静收集证据，拿钱走人或把他当摆设", type: "A", s: {c:15, m:15, i:15} },
+                { t: "A. 崩溃大哭对质，闹得人尽皆知", type: "D", s: {e:-20, m:-10} },
+                { t: "B. 找小三撕逼打她一顿", type: "D", s: {g:-10} },
+                { t: "D. 反思自己做得不好，不够温柔", type: "D", s: {c:-15, i:-15} }
+            ]},
+            { q: "你要和一个付出很多的男人分手，你会？", cat: "危机处理", options: [
+                { t: "C. 利用他的弱点让他主动提分手", type: "A", s: {g:15, i:10} },
+                { t: "A. 直接拉黑删除，证明决绝", type: "C", s: {c:5, g:-5} },
+                { t: "B. 发好人卡说配不上你", type: "B", s: {e:5, g:5} },
+                { t: "D. 找个新欢让他死心", type: "D", s: {g:-5} }
+            ]},
+            { q: "面对男人的冷暴力（不回消息）？", cat: "危机处理", options: [
+                { t: "B. 比他更冷，去朋友圈发异性合照", type: "A", s: {g:12, e:5} },
+                { t: "A. 陷入内耗反思自己", type: "D", s: {c:-15, e:-10} },
+                { t: "C. 卑微求和，问为什么不理我", type: "D", s: {c:-10} },
+                { t: "D. 直接上门堵人", type: "D", s: {g:-10, c:-5} }
+            ]},
+            { q: "男人说“事业起步不想结婚”，潜台词是？", cat: "危机处理", options: [
+                { t: "B. 他觉得我不配，他在骑驴找马", type: "A", s: {i:15, g:5} },
+                { t: "A. 他真的有事业心，我愿意等", type: "D", s: {i:-15, c:-5} },
+                { t: "C. 他自卑，我要鼓励他", type: "D", s: {i:-10, e:5} },
+                { t: "D. 他挺负责的", type: "D", s: {i:-10} }
+            ]},
+            { q: "想让男人买房他一直拖延，你会？", cat: "危机处理", options: [
+                { t: "C. 制造危机感且关键时刻撤火", type: "A", s: {g:15, m:15, e:10} },
+                { t: "A. 算了，我自己买不靠男人", type: "C", s: {c:10, m:-5} },
+                { t: "B. 天天念叨吵架", type: "D", s: {e:-10} },
+                { t: "D. 说你不买就是不爱我", type: "D", s: {g:-10, e:-5} }
+            ]},
+            { q: "如何利用男人的愧疚感？", cat: "高阶博弈", options: [
+                { t: "B. 大度原谅，引导他通过大额金钱补偿", type: "A", s: {g:15, m:15, e:5} },
+                { t: "A. 每天提起他的错事打击他", type: "D", s: {e:-15} },
+                { t: "C. 默默流泪让他心疼", type: "B", s: {e:10, g:8} },
+                { t: "D. 告诉他我不在乎", type: "C", s: {c:5} }
+            ]},
+            { q: "面对“多偶男”的自我安慰心态？", cat: "高阶博弈", options: [
+                { t: "B. 只要利益不动摇，可睁只眼闭只眼", type: "A", s: {m:15, c:10, i:10} },
+                { t: "A. 他只是一时糊涂，用爱感化", type: "D", s: {i:-15, c:-15} },
+                { t: "C. 绝对不能忍，立刻分手", type: "C", s: {c:10, i:5} },
+                { t: "D. 找他闹个天翻地覆", type: "D", s: {e:-15, g:-10} }
+            ]},
+            { q: "判断假性分手 vs 真性分手？", cat: "高阶博弈", options: [
+                { t: "B. 情绪越激烈越假，沉默无声最危险", type: "A", s: {i:15, g:10} },
+                { t: "A. 删联系方式就是真分", type: "D", s: {i:-10} },
+                { t: "C. 看他愿不愿意给我钱", type: "A", s: {m:5, i:5} },
+                { t: "D. 凭直觉", type: "D", s: {i:-5} }
+            ]},
+            { q: "异地恋中如何管理对方？", cat: "高阶博弈", options: [
+                { t: "B. 展现高价值让他产生危机感", type: "A", s: {g:15, c:10} },
+                { t: "A. 随时视频查岗", type: "D", s: {g:-15, e:-15} },
+                { t: "C. 多说甜言蜜语", type: "B", s: {e:10, g:5} },
+                { t: "D. 顺其自然", type: "C", s: {c:5, g:-5} }
+            ]},
+            { q: "面对家暴或原则性底线问题？", cat: "高阶博弈", options: [
+                { t: "B. 零容忍，报警并拿走补偿", type: "A", s: {c:15, m:15, i:15} },
+                { t: "A. 只要利益足够大可以忍", type: "B", s: {c:-30, m:15} },
+                { t: "C. 给他次机会写保证书", type: "D", s: {c:-15, i:-15} },
+                { t: "D. 为了孩子忍了", type: "D", s: {c:-30, i:-20} }
+            ]},
+            { q: "如何给男人“画饼”？", cat: "高阶博弈", options: [
+                { t: "A. 描绘美好未来让他愿意投入资源", type: "A", s: {g:15, e:10} },
+                { t: "B. 许下承诺但不兑现", type: "C", s: {g:5} },
+                { t: "C. 从不画饼只默默付出", type: "D", s: {g:-15, c:-10} },
+                { t: "D. 让他以为只有我懂他", type: "B", s: {e:15, g:10} }
+            ]},
+            { q: "判断男人是“装富”还是“真富”？", cat: "高阶博弈", options: [
+                { t: "B. 看他的圈子质量、处事风格和现金流", type: "A", s: {i:20, m:15} },
+                { t: "A. 看他的名牌车和表", type: "D", s: {i:-15, m:-10} },
+                { t: "C. 看他对我的大方程度", type: "B", s: {i:5, m:5} },
+                { t: "D. 听他吹嘘资产", type: "D", s: {i:-15} }
+            ]},
+            { q: "长期关系中如何保持神秘感？", cat: "高阶博弈", options: [
+                { t: "B. 保持独立社交圈，不全盘托出", type: "A", s: {c:15, g:15} },
+                { t: "A. 经常不回消息", type: "D", s: {g:-5, e:-5} },
+                { t: "C. 刻意化妆改变形象", type: "B", s: {e:5} },
+                { t: "D. 没事找事让他猜不透", type: "D", s: {g:-10, e:-15} }
+            ]},
+            { q: "当你的价值高于对方（下嫁）时？", cat: "高阶博弈", options: [
+                { t: "A. 扶持他做事业当军师", type: "A", s: {c:10, g:10, m:5} },
+                { t: "B. 让他提供情绪价值把我当女王宠", type: "B", s: {e:15, c:5} },
+                { t: "C. 经常打击他让他自卑", type: "D", s: {e:-15, g:-10} },
+                { t: "D. 抱怨自己命苦", type: "D", s: {c:-10, e:-10} }
+            ]},
+            { q: "你的人生终极目标排序是？", cat: "核心价值观", options: [
+                { t: "A. 自己 > 钱 > 爱", type: "A", s: {c:20, m:20, i:20, g:20, e:10} },
+                { t: "B. 爱 > 自己 > 钱", type: "D", s: {c:-10, m:-10} },
+                { t: "C. 钱 > 自己 > 爱", type: "C", s: {m:20, c:10} },
+                { t: "D. 爱 > 一切", type: "D", s: {c:-30, m:-20} }
+            ]}
+        ];
+
+        const profiles = {
+            'A': { title: "人间清醒·顶级操盘手", desc: "目标极度清晰，情绪极度稳定，深谙人性弱点。你知道关系的本质是交换。在男人眼里，你是永远抓不住的风，也是最有面子的战利品。", advice: "你段位很高，但要注意“真诚”的伪装。适当暴露一点无伤大雅的“小缺点”，会让你更迷人。" },
+            'B': { title: "温柔陷阱·情绪猎手", desc: "极高的EQ，擅长示弱、撒娇、赞美。你是男人的“解语花”，懂得用“低成本”的情绪去换取男人的投入。", advice: "警惕“被圈养”的风险。一定要在受宠期间把“虚”的爱转化为“实”的资产（房、车、存款）。" },
+            'C': { title: "带刺玫瑰·硬核女强人", desc: "能力强，赚钱行，但吃亏在“嘴硬心软”和“太有原则”。不屑于讨好，容易跟男人硬刚，容易吸引小白脸。", advice: "学会“嘴甜心硬”。内核已够硬，外表需要包一层糖衣。试着卸下铠甲，用女性的柔软去四两拨千斤。" },
+            'D': { title: "迷途羔羊·纯爱战士", desc: "相信真爱无敌，容易自我感动。把爱情当救命稻草，却常在垃圾堆里找男人，最后人财两空。", advice: "停止自我感动，停止内耗。不要听男人说什么，看他做什么。请把《金贵的关系》再听十遍，直到学会“不见兔子不撒鹰”。" }
+        };
+
+        let currentIdx = 0;
+        let stats = { m: 0, e: 0, i: 10, g: 0, c: 0 };
+        let types = { A: 0, B: 0, C: 0, D: 0 };
+
+        function startQuiz() {
+            document.getElementById('home-screen').classList.add('hidden');
+            document.getElementById('quiz-screen').classList.remove('hidden');
+            renderQuestion();
+        }
+
+        function renderQuestion() {
+            const q = questions[currentIdx];
+            document.getElementById('question-text').innerText = q.q;
+            document.getElementById('category-tag').innerText = q.cat;
+            document.getElementById('progress-text').innerText = `${currentIdx + 1} / ${questions.length}`;
+            
+            const list = document.getElementById('options-list');
+            list.innerHTML = '';
+            q.options.forEach(opt => {
+                const btn = document.createElement('button');
+                btn.className = "option-btn";
+                btn.innerText = opt.t;
+                btn.onclick = () => {
+                    playClick();
+                    types[opt.type]++;
+                    for(let k in opt.s) stats[k] += opt.s[k];
+                    if(++currentIdx < questions.length) renderQuestion();
+                    else showResult();
+                };
+                list.appendChild(btn);
+            });
+        }
+
+        function showResult() {
+            document.getElementById('quiz-screen').classList.add('hidden');
+            document.getElementById('result-screen').classList.remove('hidden');
+            const winType = Object.keys(types).reduce((a, b) => types[a] > types[b] ? a : b);
+            const p = profiles[winType];
+            document.getElementById('result-title').innerText = p.title;
+            document.getElementById('result-desc').innerText = p.desc;
+            document.getElementById('result-advice').innerText = p.advice;
+
+            new Chart(document.getElementById('radarChart'), {
+                type: 'radar',
+                data: {
+                    labels: ['吸金力', '情绪力', '鉴渣力', '博弈手段', '自我内核'],
+                    datasets: [{
+                        data: [stats.m, stats.e, stats.i, stats.g, stats.c],
+                        backgroundColor: 'rgba(212, 175, 55, 0.2)',
+                        borderColor: '#d4af37',
+                        borderWidth: 2,
+                        pointBackgroundColor: '#fff'
+                    }]
+                },
+                options: {
+                    scales: { r: { ticks: { display: false }, grid: { color: 'rgba(212, 175, 55, 0.1)' }, angleLines: { color: 'rgba(212, 175, 55, 0.2)' }, pointLabels: { color: '#888', font: { size: 14 } }, min: -20 } },
+                    plugins: { legend: { display: false } }
+                }
+            });
+        }
+    </script>
+</body>
+</html>
